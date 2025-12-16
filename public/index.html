@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Pathlight MVP</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        background: #050816;
+        color: #f9fafb;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+      }
+      header {
+        padding: 1.5rem 1rem 0.5rem;
+        text-align: center;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.6rem;
+      }
+      header p {
+        margin: 0.3rem 0 0;
+        font-size: 0.9rem;
+        color: #9ca3af;
+      }
+      main {
+        display: flex;
+        flex-direction: row;
+        gap: 1.5rem;
+        padding: 1rem 1rem 2rem;
+        width: 100%;
+        max-width: 1100px;
+        box-sizing: border-box;
+      }
+      .panel {
+        background: rgba(15, 23, 42, 0.9);
+        border-radius: 0.75rem;
+        padding: 1rem;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+      .left {
+        flex: 1.1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      .right {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      video {
+        width: 100%;
+        border-radius: 0.75rem;
+        background: #020617;
+      }
+      button {
+        background: linear-gradient(135deg, #38bdf8, #6366f1);
+        color: #0b1120;
+        border: none;
+        border-radius: 999px;
+        padding: 0.6rem 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .status {
+        font-size: 0.8rem;
+        color: #9ca3af;
+      }
+      .log {
+        font-size: 0.8rem;
+        max-height: 260px;
+        overflow-y: auto;
+        padding-right: 0.3rem;
+      }
+      .log-entry {
+        margin-bottom: 0.4rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px dashed rgba(55, 65, 81, 0.6);
+      }
+      .log-entry:last-child {
+        border-bottom: none;
+      }
+      .log-entry span.tag {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #a5b4fc;
+      }
+      .log-entry span.time {
+        font-size: 0.7rem;
+        color: #6b7280;
+        margin-left: 0.3rem;
+      }
+      .log-entry div.msg {
+        margin-top: 0.15rem;
+      }
+      .prompt-box {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .prompt-box textarea {
+        width: 100%;
+        min-height: 80px;
+        border-radius: 0.75rem;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.7);
+        color: #e5e7eb;
+        padding: 0.6rem 0.75rem;
+        resize: vertical;
+        font-family: inherit;
+        font-size: 0.9rem;
+      }
+      .prompt-box label {
+        font-size: 0.8rem;
+        color: #9ca3af;
+      }
+      button.recording {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+      }
+      .speech-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      .speech-controls label {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        white-space: nowrap;
+      }
+      .speech-controls input[type="range"] {
+        flex: 1;
+        accent-color: #38bdf8;
+      }
+      .speech-controls span {
+        font-size: 0.75rem;
+        color: #e5e7eb;
+        min-width: 3rem;
+        text-align: right;
+      }
+      .contacts-section {
+        margin-top: 1rem;
+      }
+      .contact-item {
+        padding: 0.5rem;
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 0.5rem;
+        margin-bottom: 0.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .contact-item button {
+        padding: 0.3rem 0.6rem;
+        font-size: 0.75rem;
+      }
+      .enrollment-prompt {
+        padding: 0.75rem;
+        background: rgba(59, 130, 246, 0.2);
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        border-radius: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+      .enrollment-prompt button {
+        margin-top: 0.5rem;
+        margin-right: 0.5rem;
+      }
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal.active {
+        display: flex;
+      }
+      .modal-content {
+        background: #0f172a;
+        padding: 1.5rem;
+        border-radius: 0.75rem;
+        max-width: 500px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+      .modal-content input,
+      .modal-content textarea {
+        width: 100%;
+        padding: 0.5rem;
+        margin-bottom: 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.7);
+        color: #e5e7eb;
+        font-family: inherit;
+      }
+      .modal-content label {
+        display: block;
+        margin-bottom: 0.3rem;
+        font-size: 0.85rem;
+        color: #9ca3af;
+      }
+      @media (max-width: 768px) {
+        main {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Pathlight MVP</h1>
+      <p>Continuous scene understanding, anticipatory alerts, and guided responses.</p>
+    </header>
+    <main>
+      <section class="left panel">
+        <video id="video" autoplay muted playsinline></video>
+        <div class="controls">
+          <button id="startBtn">Start context stream</button>
+          <div class="status" id="status">Camera idle · Backend: unknown</div>
+        </div>
+      </section>
+      <section class="right panel">
+        <div class="prompt-box">
+          <label>Ask Pathlight about your surroundings</label>
+          <div style="display:flex; flex-direction:column; gap:0.5rem;">
+            <button id="recordBtn" style="width:100%; padding:1rem; font-size:1rem;">
+              🎤 Hold to record question
+            </button>
+            <textarea id="prompt" placeholder="Or type a question here (optional fallback)" style="min-height:60px;"></textarea>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-top:0.5rem;">
+            <button id="askBtn" style="display:none;">Ask (text)</button>
+            <span class="status" id="promptStatus">Press and hold the microphone button to ask</span>
+          </div>
+          <div class="speech-controls">
+            <label for="speechRate">Speech speed:</label>
+            <input type="range" id="speechRate" min="0.5" max="5.0" step="0.1" value="1.0">
+            <span id="speechRateValue">1.0x</span>
+          </div>
+        </div>
+        <div style="margin-top:1rem;">
+          <div class="status" style="margin-bottom:0.3rem;">Alerts &amp; guidance</div>
+          <div class="log" id="log"></div>
+        </div>
+        <div class="contacts-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+            <div class="status">Contacts</div>
+            <button id="addContactBtn" style="padding:0.4rem 0.8rem; font-size:0.8rem;">+ Add Contact</button>
+          </div>
+          <div id="enrollmentPrompts"></div>
+          <div id="contactsList"></div>
+        </div>
+      </section>
+    </main>
+    <!-- Add Contact Modal -->
+    <div id="addContactModal" class="modal">
+      <div class="modal-content">
+        <h3 style="margin-top:0;">Add Contact</h3>
+        <label for="contactImage">Face Image:</label>
+        <input type="file" id="contactImage" accept="image/*">
+        <label for="contactName">Name:</label>
+        <input type="text" id="contactName" placeholder="Enter name">
+        <label for="contactDescription">Description:</label>
+        <textarea id="contactDescription" placeholder="Enter description (optional)" rows="3"></textarea>
+        <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+          <button id="saveContactBtn">Save</button>
+          <button id="cancelContactBtn" style="background:rgba(148, 163, 184, 0.3);">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <!-- Enrollment Prompt Modal -->
+    <div id="enrollmentModal" class="modal">
+      <div class="modal-content">
+        <h3 style="margin-top:0;">Enroll Person</h3>
+        <p id="enrollmentMessage"></p>
+        <label for="enrollmentName">Name:</label>
+        <input type="text" id="enrollmentName" placeholder="Enter name">
+        <label for="enrollmentDescription">Description:</label>
+        <textarea id="enrollmentDescription" placeholder="Enter description (optional)" rows="3"></textarea>
+        <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+          <button id="confirmEnrollmentBtn">Enroll</button>
+          <button id="rejectEnrollmentBtn" style="background:rgba(148, 163, 184, 0.3);">Dismiss</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      const video = document.getElementById("video");
+      const startBtn = document.getElementById("startBtn");
+      const statusEl = document.getElementById("status");
+      const logEl = document.getElementById("log");
+      const promptEl = document.getElementById("prompt");
+      const askBtn = document.getElementById("askBtn");
+      const recordBtn = document.getElementById("recordBtn");
+      const promptStatusEl = document.getElementById("promptStatus");
+      const speechRateSlider = document.getElementById("speechRate");
+      const speechRateValue = document.getElementById("speechRateValue");
+
+      let streaming = false;
+      let ws;
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let isRecording = false;
+      let speechRate = parseFloat(localStorage.getItem("pathlight_speech_rate") || "1.0");
+      let lastFrameBase64 = null;
+
+      function log(type, message) {
+        const div = document.createElement("div");
+        div.className = "log-entry";
+        const now = new Date().toLocaleTimeString();
+        div.innerHTML = '<span class="tag">' + type + '</span><span class="time">' + now + '</span><div class="msg">' + message + "</div>";
+        logEl.prepend(div);
+      }
+
+      async function checkHealth() {
+        try {
+          const res = await fetch("/health");
+          if (!res.ok) throw new Error("bad status");
+          const data = await res.json();
+          statusEl.textContent = "Camera idle · Backend: " + (data.status || "unknown");
+        } catch (e) {
+          statusEl.textContent = "Camera idle · Backend: unreachable";
+          log("system", "Backend health check failed.");
+        }
+      }
+
+      async function startCamera() {
+        try {
+          console.log("Requesting camera access...");
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("getUserMedia is not supported in this browser");
+          }
+          if (!video) {
+            throw new Error("Video element not found");
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          console.log("Camera access granted, setting video stream");
+          video.srcObject = stream;
+          statusEl.textContent = "Camera active · Streaming to backend…";
+          console.log("Camera started successfully");
+        } catch (e) {
+          console.error("Camera error:", e);
+          log("error", "Unable to access camera: " + e.message);
+          statusEl.textContent = "Camera error: " + e.message;
+          streaming = false;
+          startBtn.disabled = false;
+        }
+      }
+
+      async function sendFrameLoop() {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const fps = 0.5; // 1 frame every 2 seconds to reduce API load while testing
+        const interval = 1000 / fps;
+
+        async function tick() {
+          if (!streaming || !video.videoWidth) {
+            setTimeout(tick, interval);
+            return;
+          }
+          try {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.6);
+            const base64 = dataUrl.split(",")[1];
+            lastFrameBase64 = base64; // Store for enrollment
+            try {
+              const response = await fetch("/api/frame", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ imageBase64: base64 }),
+              });
+              
+              if (!response.ok) {
+                // Only log error if streaming is still active and it's not a network error
+                if (streaming && response.status !== 0) {
+                  const errorText = await response.text().catch(() => "Unknown error");
+                  console.debug("Frame send failed with status:", response.status, errorText);
+                }
+              }
+            } catch (e) {
+              // Only log error if streaming is still active
+              // Check if it's a network error (which is common and expected sometimes)
+              if (streaming) {
+                const errorMsg = e.message || String(e);
+                // Don't log network errors as errors - they're expected sometimes
+                if (errorMsg.includes("Failed to fetch") || errorMsg.includes("NetworkError") || 
+                    errorMsg.includes("network") || errorMsg.includes("ECONNREFUSED")) {
+                  // Silently handle network errors - they're common during development
+                  console.debug("Frame send network error (expected):", errorMsg);
+                } else {
+                  // Log other errors
+                  console.debug("Frame send error:", errorMsg);
+                }
+              }
+            }
+          } catch (canvasError) {
+            // Canvas error - video might have stopped
+            if (streaming) {
+              console.error("Canvas error:", canvasError);
+            }
+          }
+          setTimeout(tick, interval);
+        }
+        tick();
+      }
+
+      function connectWebSocket() {
+        try {
+          ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/alerts");
+          ws.onopen = () => {
+            log("system", "Connected to alerts channel.");
+          };
+          ws.onmessage = (event) => {
+            try {
+              const msg = JSON.parse(event.data);
+              if (msg.type === "info" || msg.type === "echo") {
+                log("system", msg.message || JSON.stringify(msg.data || msg));
+              } else if (msg.type === "alert") {
+                const alertType = msg.alertType || "alert";
+                const alertMsg = msg.message || "New alert.";
+                log(alertType, alertMsg);
+                speak(alertMsg);
+                
+                // Handle enrollment prompts
+                if (alertType === "enrollment_prompt" && msg.faceId) {
+                  renderEnrollmentPrompt(msg.faceId, msg.track);
+                }
+              }
+            } catch {
+              log("system", event.data);
+            }
+          };
+          ws.onerror = () => {
+            log("error", "WebSocket error.");
+          };
+        } catch (e) {
+          log("error", "Failed to open WebSocket: " + e.message);
+        }
+      }
+
+      function speak(text) {
+        if (!("speechSynthesis" in window)) return;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = speechRate;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      // Initialize speech rate control
+      if (speechRateSlider && speechRateValue) {
+        speechRateSlider.value = speechRate.toString();
+        speechRateValue.textContent = speechRate.toFixed(1) + "x";
+        speechRateSlider.addEventListener("input", (e) => {
+          speechRate = parseFloat(e.target.value);
+          speechRateValue.textContent = speechRate.toFixed(1) + "x";
+          localStorage.setItem("pathlight_speech_rate", speechRate.toString());
+        });
+      }
+
+      async function askPrompt(audioBlob = null, mimeType = null) {
+        promptStatusEl.textContent = "Processing…";
+        recordBtn.disabled = true;
+        askBtn.disabled = true;
+
+        try {
+          let body;
+          if (audioBlob) {
+            // Convert audio blob to base64
+            const reader = new FileReader();
+            const base64Promise = new Promise((resolve, reject) => {
+              reader.onloadend = () => {
+                const base64 = reader.result.split(",")[1];
+                resolve(base64);
+              };
+              reader.onerror = reject;
+            });
+            reader.readAsDataURL(audioBlob);
+            const audioBase64 = await base64Promise;
+            body = JSON.stringify({
+              audioBase64: audioBase64,
+              mimeType: mimeType || "audio/webm",
+            });
+          } else {
+            // Fallback to text input
+            const q = promptEl.value.trim();
+            if (!q) {
+              promptStatusEl.textContent = "No question provided.";
+              return;
+            }
+            body = JSON.stringify({ prompt: q });
+          }
+
+          const res = await fetch("/api/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: body,
+          });
+          const data = await res.json();
+          if (data.error) {
+            log("error", data.error);
+            promptStatusEl.textContent = "Error.";
+          } else {
+            const answer = data.answer || "(no answer)";
+            if (data.transcribedQuestion) {
+              log("question", "You asked: " + data.transcribedQuestion);
+            }
+            log("answer", answer);
+            speak(answer);
+            promptStatusEl.textContent = "Answered.";
+          }
+        } catch (e) {
+          log("error", "Prompt failed: " + e.message);
+          promptStatusEl.textContent = "Error.";
+        } finally {
+          recordBtn.disabled = false;
+          askBtn.disabled = false;
+        }
+      }
+
+      async function startRecording() {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream, {
+            mimeType: MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4",
+          });
+          audioChunks = [];
+
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+              audioChunks.push(event.data);
+            }
+          };
+
+          mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+            stream.getTracks().forEach((track) => track.stop()); // Stop microphone access
+
+            if (audioBlob.size > 0) {
+              promptStatusEl.textContent = "Transcribing…";
+              await askPrompt(audioBlob, mediaRecorder.mimeType);
+            } else {
+              promptStatusEl.textContent = "No audio recorded.";
+            }
+            audioChunks = [];
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          recordBtn.classList.add("recording");
+          recordBtn.textContent = "🎤 Recording... (release to send)";
+          promptStatusEl.textContent = "Recording... release when done";
+        } catch (e) {
+          log("error", "Failed to access microphone: " + e.message);
+          promptStatusEl.textContent = "Microphone access denied.";
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && isRecording) {
+          mediaRecorder.stop();
+          isRecording = false;
+          recordBtn.classList.remove("recording");
+          recordBtn.textContent = "🎤 Hold to record question";
+          promptStatusEl.textContent = "Processing audio…";
+        }
+      }
+
+      startBtn.addEventListener("click", async () => {
+        try {
+          if (streaming) {
+            console.log("Already streaming, ignoring click");
+            return;
+          }
+          console.log("Start button clicked");
+          streaming = true;
+          startBtn.disabled = true;
+          statusEl.textContent = "Streaming camera to backend…";
+          await startCamera();
+          sendFrameLoop();
+          connectWebSocket();
+          log("system", "Context stream started.");
+        } catch (error) {
+          console.error("Error starting context stream:", error);
+          log("error", "Failed to start context stream: " + error.message);
+          streaming = false;
+          startBtn.disabled = false;
+        }
+      });
+
+      // Audio recording: press and hold
+      recordBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        startRecording();
+      });
+      recordBtn.addEventListener("mouseup", (e) => {
+        e.preventDefault();
+        stopRecording();
+      });
+      recordBtn.addEventListener("mouseleave", () => {
+        stopRecording();
+      });
+      // Touch support for mobile
+      recordBtn.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        startRecording();
+      });
+      recordBtn.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        stopRecording();
+      });
+
+      // Fallback text input (optional)
+      askBtn.addEventListener("click", () => askPrompt());
+      promptEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          askPrompt();
+        }
+      });
+
+      // Contact management
+      const addContactBtn = document.getElementById("addContactBtn");
+      const addContactModal = document.getElementById("addContactModal");
+      const cancelContactBtn = document.getElementById("cancelContactBtn");
+      const saveContactBtn = document.getElementById("saveContactBtn");
+      const contactsList = document.getElementById("contactsList");
+      const enrollmentPrompts = document.getElementById("enrollmentPrompts");
+      const enrollmentModal = document.getElementById("enrollmentModal");
+      const confirmEnrollmentBtn = document.getElementById("confirmEnrollmentBtn");
+      const rejectEnrollmentBtn = document.getElementById("rejectEnrollmentBtn");
+
+      let currentEnrollmentFaceId = null;
+      let currentEnrollmentImageBase64 = null;
+      let currentEnrollmentBbox = null;
+
+      async function loadContacts() {
+        try {
+          const res = await fetch("/api/contacts");
+          const data = await res.json();
+          renderContacts(data.contacts || []);
+        } catch (e) {
+          log("error", "Failed to load contacts: " + e.message);
+        }
+      }
+
+      function renderContacts(contacts) {
+        if (contacts.length === 0) {
+          contactsList.innerHTML = '<div class="status" style="font-size:0.8rem; color:#6b7280;">No contacts enrolled</div>';
+          return;
+        }
+
+        contactsList.innerHTML = contacts.map((c) => `
+          <div class="contact-item">
+            <div>
+              <div style="font-weight:600;">${c.name}</div>
+              <div style="font-size:0.75rem; color:#9ca3af;">${c.description || "No description"}</div>
+              <div style="font-size:0.7rem; color:#6b7280;">Enrolled: ${new Date(c.enrolledAt).toLocaleDateString()}</div>
+            </div>
+            <button onclick="deleteContact('${c.id}')" style="background:rgba(239, 68, 68, 0.3);">Delete</button>
+          </div>
+        `).join("");
+      }
+
+      async function deleteContact(id) {
+        if (!confirm("Delete this contact?")) return;
+        try {
+          const res = await fetch(`/api/contacts/${id}`, { method: "DELETE" });
+          if (res.ok) {
+            loadContacts();
+          } else {
+            log("error", "Failed to delete contact");
+          }
+        } catch (e) {
+          log("error", "Failed to delete contact: " + e.message);
+        }
+      }
+
+      window.deleteContact = deleteContact;
+
+      addContactBtn.addEventListener("click", () => {
+        addContactModal.classList.add("active");
+      });
+
+      cancelContactBtn.addEventListener("click", () => {
+        try {
+          addContactModal.classList.remove("active");
+          const fileInput = document.getElementById("contactImage");
+          const nameInput = document.getElementById("contactName");
+          const descInput = document.getElementById("contactDescription");
+          if (fileInput) fileInput.value = "";
+          if (nameInput) nameInput.value = "";
+          if (descInput) descInput.value = "";
+        } catch (e) {
+          console.error("Error canceling contact form:", e);
+        }
+      });
+
+      saveContactBtn.addEventListener("click", async () => {
+        try {
+          console.log("Save contact button clicked");
+          const fileInput = document.getElementById("contactImage");
+          const nameInput = document.getElementById("contactName");
+          const descInput = document.getElementById("contactDescription");
+          
+          if (!fileInput || !nameInput || !descInput) {
+            alert("Form elements not found");
+            return;
+          }
+          
+          const name = nameInput.value.trim();
+          const description = descInput.value.trim();
+
+          if (!fileInput.files || fileInput.files.length === 0) {
+            alert("Please select an image");
+            return;
+          }
+
+          if (!name) {
+            alert("Please enter a name");
+            return;
+          }
+
+          console.log("Processing contact image...");
+          const file = fileInput.files[0];
+          const reader = new FileReader();
+          
+          reader.onloadend = async () => {
+            try {
+              const base64 = reader.result.split(",")[1];
+              console.log("Sending contact to backend...");
+              const res = await fetch("/api/contacts", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  imageBase64: base64,
+                  name: name,
+                  description: description,
+                }),
+              });
+
+              const data = await res.json();
+              if (data.success) {
+                log("system", `Contact "${name}" added successfully`);
+                loadContacts();
+                addContactModal.classList.remove("active");
+                fileInput.value = "";
+                nameInput.value = "";
+                descInput.value = "";
+              } else {
+                alert(data.error || "Failed to add contact");
+              }
+            } catch (e) {
+              console.error("Error saving contact:", e);
+              log("error", "Failed to add contact: " + e.message);
+              alert("Error saving contact: " + e.message);
+            }
+          };
+          
+          reader.onerror = () => {
+            log("error", "Failed to read image file");
+            alert("Failed to read image file");
+          };
+          
+          reader.readAsDataURL(file);
+        } catch (e) {
+          console.error("Error in save contact handler:", e);
+          log("error", "Failed to add contact: " + e.message);
+          alert("Error: " + e.message);
+        }
+      });
+
+      function renderEnrollmentPrompt(faceId, track) {
+        const existing = document.getElementById(`enrollment-prompt-${faceId}`);
+        if (existing) return; // Already shown
+
+        const div = document.createElement("div");
+        div.id = `enrollment-prompt-${faceId}`;
+        div.className = "enrollment-prompt";
+        div.innerHTML = `
+          <div style="font-weight:600; margin-bottom:0.3rem;">Enrollment Prompt</div>
+          <div style="font-size:0.85rem; margin-bottom:0.5rem;">A person has been visible for 5 minutes. Would you like to enroll them?</div>
+          <button onclick="showEnrollmentModal('${faceId}')">Enroll Now</button>
+          <button onclick="rejectEnrollment('${faceId}')" style="background:rgba(148, 163, 184, 0.3);">Dismiss</button>
+        `;
+        enrollmentPrompts.appendChild(div);
+      }
+
+      window.showEnrollmentModal = function(faceId) {
+        currentEnrollmentFaceId = faceId;
+        enrollmentModal.classList.add("active");
+        document.getElementById("enrollmentName").value = "";
+        document.getElementById("enrollmentDescription").value = "";
+      };
+
+      window.rejectEnrollment = async function(faceId) {
+        try {
+          await fetch("/api/enrollment/reject", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ faceId }),
+          });
+          const prompt = document.getElementById(`enrollment-prompt-${faceId}`);
+          if (prompt) prompt.remove();
+        } catch (e) {
+          log("error", "Failed to reject enrollment: " + e.message);
+        }
+      };
+
+      confirmEnrollmentBtn.addEventListener("click", async () => {
+        if (!currentEnrollmentFaceId || !currentEnrollmentImageBase64) {
+          alert("Missing enrollment data");
+          return;
+        }
+
+        const name = document.getElementById("enrollmentName").value.trim();
+        const description = document.getElementById("enrollmentDescription").value.trim();
+
+        if (!name) {
+          alert("Please enter a name");
+          return;
+        }
+
+        try {
+          const res = await fetch("/api/enrollment/confirm", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              faceId: currentEnrollmentFaceId,
+              name: name,
+              description: description,
+              imageBase64: currentEnrollmentImageBase64,
+              bbox: currentEnrollmentBbox,
+            }),
+          });
+
+          const data = await res.json();
+          if (data.success) {
+            log("system", `Successfully enrolled "${name}"`);
+            loadContacts();
+            enrollmentModal.classList.remove("active");
+            const prompt = document.getElementById(`enrollment-prompt-${currentEnrollmentFaceId}`);
+            if (prompt) prompt.remove();
+            currentEnrollmentFaceId = null;
+            currentEnrollmentImageBase64 = null;
+            currentEnrollmentBbox = null;
+          } else {
+            alert(data.error || "Failed to enroll");
+          }
+        } catch (e) {
+          log("error", "Failed to confirm enrollment: " + e.message);
+        }
+      });
+
+      rejectEnrollmentBtn.addEventListener("click", () => {
+        if (currentEnrollmentFaceId) {
+          window.rejectEnrollment(currentEnrollmentFaceId);
+          enrollmentModal.classList.remove("active");
+          currentEnrollmentFaceId = null;
+          currentEnrollmentImageBase64 = null;
+          currentEnrollmentBbox = null;
+        }
+      });
+
+      // Update enrollment modal to use last frame
+      window.showEnrollmentModal = function(faceId) {
+        currentEnrollmentFaceId = faceId;
+        currentEnrollmentImageBase64 = lastFrameBase64;
+        enrollmentModal.classList.add("active");
+        document.getElementById("enrollmentName").value = "";
+        document.getElementById("enrollmentDescription").value = "";
+      };
+
+      checkHealth();
+      loadContacts();
+    </script>
+  </body>
+  </html>
+
+
